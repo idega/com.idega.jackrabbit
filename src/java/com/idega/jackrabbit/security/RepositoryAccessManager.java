@@ -241,11 +241,19 @@ public class RepositoryAccessManager extends DefaultAccessManager implements com
 			Map<String, RepositoryItemAccessManager> managers = appContext.getBeansOfType(RepositoryItemAccessManager.class);
 			if (!MapUtil.isEmpty(managers)) {
 				boolean allowed = false;
-				for (Iterator<RepositoryItemAccessManager> iter = managers.values().iterator(); (iter.hasNext() && !allowed);) {
+				for (Iterator<RepositoryItemAccessManager> iter = managers.values().iterator(); iter.hasNext();) {
 					allowed = iter.next().hasPermission(iwc, path, user);
 				}
-				if (!allowed) {
-					LOGGER.warning((user == null ? "Unauthorized user" : (user + " (ID: " + user.getId() + ", personal ID: " + user.getPersonalID() + ")")) + " does not have permission to read " + path);
+				if (allowed) {
+					LOGGER.info(
+							(user == null ? "Unauthorized user" : (user + " (ID: " + user.getId() + ", personal ID: " + user.getPersonalID() + ")")) + " has permission to read " + path
+					);
+
+				} else {
+					LOGGER.warning(
+							(user == null ? "Unauthorized user" : (user + " (ID: " + user.getId() + ", personal ID: " + user.getPersonalID() + ")")) +
+							" does not have permission to read " + path
+					);
 				}
 				return allowed;
 			}
