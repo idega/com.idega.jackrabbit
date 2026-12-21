@@ -1096,11 +1096,6 @@ public class JackrabbitRepository implements org.apache.jackrabbit.api.Jackrabbi
 	}
 
 	@Override
-	public boolean exists(String absolutePath) throws RepositoryException {
-		return getExistence(absolutePath);
-	}
-
-	@Override
 	public boolean getExistence(String absolutePath) throws RepositoryException {
 		return getExistence(absolutePath, true, false);
 	}
