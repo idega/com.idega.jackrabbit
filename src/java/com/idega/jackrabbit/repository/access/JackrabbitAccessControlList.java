@@ -56,7 +56,7 @@ public class JackrabbitAccessControlList implements org.apache.jackrabbit.api.se
 
 	private void loadPermissions() {
 		List<ICPermission> permissions = getPermissionDAO().findPermissions(getPath());
-		this.permissions = permissions == null ? new ArrayList<ICPermission>(0) : new ArrayList<ICPermission>(permissions);
+		this.permissions = permissions == null ? new ArrayList<>(0) : new ArrayList<>(permissions);
 	}
 
 	@Override
@@ -70,21 +70,21 @@ public class JackrabbitAccessControlList implements org.apache.jackrabbit.api.se
 		if (ListUtil.isEmpty(permissions))
 			return aces == null ? null : ArrayUtil.convertListToArray(aces);
 
-		Map<String, List<Privilege>> privileges = new HashMap<String, List<Privilege>>();
+		Map<String, List<Privilege>> privileges = new HashMap<>();
 		for (ICPermission permission: permissions) {
 			if (permission.isActive() && permission.getPermissionValue()) {
 				String principal = permission.getContextValue();	//	Role name
 				String perm = permission.getPermissionString();		//	Privilege
 				List<Privilege> priv = privileges.get(principal);
 				if (priv == null) {
-					priv = new ArrayList<Privilege>();
+					priv = new ArrayList<>();
 					privileges.put(principal, priv);
 				}
 				priv.add(new RepositoryPrivilege(perm));
 			}
 		}
 
-		List<AccessControlEntry> entries = new ArrayList<AccessControlEntry>();
+		List<AccessControlEntry> entries = new ArrayList<>();
 		for (String principal: privileges.keySet()) {
 			final String principalName = principal;
 			//	TODO
@@ -170,7 +170,7 @@ public class JackrabbitAccessControlList implements org.apache.jackrabbit.api.se
 			return;
 
 		if (aces == null)
-			aces = new ArrayList<AccessControlEntry>();
+			aces = new ArrayList<>();
 
 		aces.add(ace);
 	}
@@ -190,7 +190,7 @@ public class JackrabbitAccessControlList implements org.apache.jackrabbit.api.se
 			return false;
 
 		if (aces == null)
-			aces = new ArrayList<AccessControlEntry>();
+			aces = new ArrayList<>();
 
 		//	TODO
 		return aces.add(new JackrabbitAccessControlEntry(principal, privileges, true, null));
@@ -202,7 +202,7 @@ public class JackrabbitAccessControlList implements org.apache.jackrabbit.api.se
 			return;
 
 		if (this.aces == null)
-			this.aces = new ArrayList<AccessControlEntry>();
+			this.aces = new ArrayList<>();
 
 		this.aces.addAll(Arrays.asList(aces));
 	}
@@ -212,6 +212,11 @@ public class JackrabbitAccessControlList implements org.apache.jackrabbit.api.se
 			Map<String, Value> arg3, Map<String, Value[]> arg4)
 			throws AccessControlException, RepositoryException {
 		// TODO Auto-generated method stub
+		return false;
+	}
+
+	@Override
+	public boolean isMultiValueRestriction(String s) {
 		return false;
 	}
 

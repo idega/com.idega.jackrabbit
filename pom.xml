@@ -3,7 +3,7 @@
   <parent>
   	<groupId>com.idega.block.platform</groupId>
   	<artifactId>com.idega.block.platform</artifactId>
-  	<version>5.0.0-SNAPSHOT</version>
+  	<version>27</version>
   </parent>
   <name>idegaWeb Jackrabbit</name>
   <artifactId>com.idega.jackrabbit</artifactId>
@@ -43,21 +43,53 @@
   		<groupId>org.apache.jackrabbit</groupId>
   		<artifactId>jackrabbit-core</artifactId>
   		<version>${org.apache.jackrabbit-version}</version>
+  		<exclusions>
+  			<exclusion>
+  				<groupId>org.slf4j</groupId>
+  				<artifactId>jcl-over-slf4j</artifactId>
+  			</exclusion>
+  			<exclusion>
+  				<groupId>org.slf4j</groupId>
+  				<artifactId>slf4j-api</artifactId>
+  			</exclusion>
+  		</exclusions>
   	</dependency>
   	<dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>jackrabbit-webdav</artifactId>
       <version>${org.apache.jackrabbit-version}</version>
-    </dependency>
+      <exclusions>
+      	<exclusion>
+      		<groupId>org.slf4j</groupId>
+      		<artifactId>jcl-over-slf4j</artifactId>
+      	</exclusion>
+      	<exclusion>
+      		<groupId>org.slf4j</groupId>
+      		<artifactId>slf4j-api</artifactId>
+      	</exclusion>
+      </exclusions>
+  	</dependency>
     <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>jackrabbit-jcr-server</artifactId>
       <version>${org.apache.jackrabbit-version}</version>
+      <exclusions>
+      	<exclusion>
+      		<groupId>org.slf4j</groupId>
+      		<artifactId>slf4j-api</artifactId>
+      	</exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>jackrabbit-jcr-rmi</artifactId>
       <version>${org.apache.jackrabbit-version}</version>
+      <exclusions>
+      	<exclusion>
+      		<groupId>org.slf4j</groupId>
+      		<artifactId>slf4j-api</artifactId>
+      	</exclusion>
+      </exclusions>
     </dependency>
   </dependencies>
 </project>
