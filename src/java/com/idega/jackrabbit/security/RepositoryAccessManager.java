@@ -2,6 +2,7 @@ package com.idega.jackrabbit.security;
 
 import java.security.Principal;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -21,9 +22,11 @@ import org.apache.jackrabbit.spi.Path;
 import com.idega.core.accesscontrol.business.LoginBusinessBean;
 import com.idega.core.accesscontrol.business.LoginSession;
 import com.idega.core.accesscontrol.jaas.IWUserPrincipal;
+import com.idega.presentation.IWContext;
 import com.idega.repository.access.RepositoryPrivilege;
 import com.idega.user.data.bean.User;
 import com.idega.util.ArrayUtil;
+import com.idega.util.ListUtil;
 import com.idega.util.StringUtil;
 
 public class RepositoryAccessManager extends DefaultAccessManager implements com.idega.repository.access.RepositoryAccessManager {
@@ -88,7 +91,7 @@ public class RepositoryAccessManager extends DefaultAccessManager implements com
 				return Boolean.FALSE;
 
 			String loginName = LoginBusinessBean.getLoginSessionBean().getLoggedOnInfo().getLogin();
-			Set<Principal> principals = new HashSet<Principal>(Arrays.asList(new IWUserPrincipal(loginName)));
+			Set<Principal> principals = new HashSet<>(Arrays.asList(new IWUserPrincipal(loginName)));
 			Privilege[] privileges = getPrivileges(path, principals);
 			if (ArrayUtil.isEmpty(privileges))
 				return Boolean.FALSE;
@@ -107,4 +110,38 @@ public class RepositoryAccessManager extends DefaultAccessManager implements com
 
 		return Boolean.FALSE;
 	}
+
+	@Override
+	public boolean hasPermission(IWContext iwc, String path) throws Exception {
+		return iwc == null || StringUtil.isEmpty(path) ?
+				false :
+				hasPermission(
+						iwc.isLoggedOn() ?
+								iwc.getLoggedInUser() :
+								null,
+						path,
+						path
+				);
+	}
+
+	@Override
+	public boolean hasPermission(IWContext iwc, Collection<String> paths) throws Exception {
+		if (iwc == null || ListUtil.isEmpty(paths)) {
+			return false;
+		}
+
+		User user = iwc.isLoggedOn() ? iwc.getLoggedInUser() : null;
+		for (String path: paths) {
+			if (StringUtil.isEmpty(path)) {
+				continue;
+			}
+
+			if (!hasPermission(user, path, path)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 }

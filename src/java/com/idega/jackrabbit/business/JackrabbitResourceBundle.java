@@ -83,7 +83,6 @@ public class JackrabbitResourceBundle extends IWResourceBundle implements Messag
 		setAutoInsert(true);
 	}
 
-	@Override
 	public void initialize(String bundleIdentifier, Locale locale) throws IOException {
 		setLocale(locale);
 		setBundleIdentifier(bundleIdentifier);
@@ -235,7 +234,7 @@ public class JackrabbitResourceBundle extends IWResourceBundle implements Messag
 				allLocalizations.put(getLocalizableFilePath(), currentLocalizations);
 				localizer.setLocalizations(allLocalizations);
 			} else {
-				Map<String, Map<String, String>> localizations = new HashMap<String, Map<String,String>>();
+				Map<String, Map<String, String>> localizations = new HashMap<>();
 				localizations.put(getLocalizableFilePath(), getLookup());
 				localizer = new RepositoryResourceLocalizer(localizations);
 			}

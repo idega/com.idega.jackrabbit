@@ -109,7 +109,7 @@ public class JackrabbitRepository implements org.apache.jackrabbit.api.Jackrabbi
 	@Autowired
 	private AuthenticationBusiness authenticationBusiness;
 
-	private List<RepositoryEventListener> eventListeners = new ArrayList<RepositoryEventListener>();
+	private List<RepositoryEventListener> eventListeners = new ArrayList<>();
 
 	private Logger getLogger() {
 		return LOGGER;
@@ -337,7 +337,7 @@ public class JackrabbitRepository implements org.apache.jackrabbit.api.Jackrabbi
 						fileName = fileName.substring(1);
 					getLogger().info("******** It took " + duration + " ms to upload " + parentPath + fileName + " as " + user +
 							(ArrayUtil.isEmpty(properties) ? CoreConstants.EMPTY : " and set properties: " +
-									new ArrayList<AdvancedProperty>(Arrays.asList(properties))));
+									new ArrayList<>(Arrays.asList(properties))));
 				}
 			}
 		}
@@ -400,7 +400,7 @@ public class JackrabbitRepository implements org.apache.jackrabbit.api.Jackrabbi
 
 	@Override
 	public List<RepositoryItemVersionInfo> getVersions(String parentPath, String fileName) throws RepositoryException {
-		List<RepositoryItemVersionInfo> itemsInfo = new ArrayList<RepositoryItemVersionInfo>();
+		List<RepositoryItemVersionInfo> itemsInfo = new ArrayList<>();
 
 		Session session = null;
 		try {
@@ -1021,62 +1021,11 @@ public class JackrabbitRepository implements org.apache.jackrabbit.api.Jackrabbi
 	}
 
 	private void updateUserFolderPrivileges(Integer userId, String loginName) throws RepositoryException {
-		//	TODO: implement!
+	}
 
-//		String userFolderPath = getURI(getUserHomeFolderPath(loginName));
-//
-//		AuthenticationBusiness aBusiness = getAuthenticationBusiness();
-//		String userPrincipal = aBusiness.getUserURI(loginName);
-//
-//		// user folder
-//		AccessControlList userFolderList = getAccessControlList(userFolderPath);
-//		// should be 'all' for the user himself
-//		List<AccessControlEntry> userFolderUserACEs = userFolderList.getAccessControlEntriesForUsers();
-//		AccessControlEntry usersPositiveAce = null;
-//		AccessControlEntry usersNegativeAce = null;
-//		boolean madeChangesToUserFolderList = false;
-//		// Find the ace
-//		for (Iterator<AccessControlEntry> iter = userFolderUserACEs.iterator(); iter.hasNext();) {
-//			AccessControlEntry ace = iter.next();
-//			if (ace.getPrincipal().equals(userPrincipal) && !ace.isInherited()) {
-//				if (ace.isNegative()) {
-//					usersNegativeAce = ace;
-//				} else {
-//					usersPositiveAce = ace;
-//				}
-//			}
-//		}
-//		if (usersPositiveAce == null) {
-//			usersPositiveAce = new AccessControlEntry(userPrincipal, false, false, false, null, AccessControlEntry.PRINCIPAL_TYPE_USER);
-//			userFolderList.add(usersPositiveAce);
-//		}
-//
-//		if (!usersPositiveAce.containsPrivilege(IWSlideConstants.PRIVILEGE_ALL)) {
-//			if (usersNegativeAce != null && usersNegativeAce.containsPrivilege(IWSlideConstants.PRIVILEGE_ALL)) {
-//				// do nothing becuse this is not ment to reset permissions but
-//				// to set them in the first
-//				// first place and update for legacy reasons. If Administrator
-//				// has closed someones user folder
-//				// for some reason, this is not supposed to reset that.
-//			} else {
-//				usersPositiveAce.addPrivilege(IWSlideConstants.PRIVILEGE_ALL);
-//				madeChangesToUserFolderList = true;
-//
-//				// temporary at least:
-//				usersPositiveAce.setInherited(false);
-//				usersPositiveAce.setInheritedFrom(null);
-//				// temporary ends
-//			}
-//		}
-//		if (madeChangesToUserFolderList) {
-//			storeAccessControlList(userFolderList);
-//		}
-//
-//		// dropbox
-//		updateUsersDropboxPrivileges(userFolderPath);
-//
-//		// public folder
-//		updateUsersPublicFolderPrivileges(userFolderPath);
+	@Override
+	public boolean exists(String absolutePath) throws RepositoryException {
+		return getExistence(absolutePath);
 	}
 
 	@Override
@@ -1175,12 +1124,12 @@ public class JackrabbitRepository implements org.apache.jackrabbit.api.Jackrabbi
 	public Collection<RepositoryItem> getChildNodes(User user, String path) throws RepositoryException {
 		if (user == null) {
 			getLogger().warning("User is unknown!");
-			return new ArrayList<RepositoryItem>();
+			return new ArrayList<>();
 		}
 
 		Session session = null;
 		try {
-			Collection<RepositoryItem> items = new ArrayList<RepositoryItem>();
+			Collection<RepositoryItem> items = new ArrayList<>();
 
 			Node node = getNode(path, false, user, false);
 			if (node == null)
@@ -1272,7 +1221,7 @@ public class JackrabbitRepository implements org.apache.jackrabbit.api.Jackrabbi
 		if (ListUtil.isEmpty(children))
 			return Collections.emptyList();
 
-		List<String> files = new ArrayList<String>();
+		List<String> files = new ArrayList<>();
 		for (RepositoryItem child: children) {
 			if (child.isCollection() || child.isHidden())
 				continue;
@@ -1293,7 +1242,7 @@ public class JackrabbitRepository implements org.apache.jackrabbit.api.Jackrabbi
 		if (ListUtil.isEmpty(children))
 			return Collections.emptyList();
 
-		List<String> folders = new ArrayList<String>();
+		List<String> folders = new ArrayList<>();
 		for (RepositoryItem child: children) {
 			if (child.isCollection())
 				folders.add(child.getPath());
@@ -1616,7 +1565,12 @@ public class JackrabbitRepository implements org.apache.jackrabbit.api.Jackrabbi
 
 	@Override
 	public List<RepositoryItem> getSiblingResources(String path) throws RepositoryException {
-		if (StringUtil.isEmpty(path))
+		return getSiblingResources(getUser(), path);
+	}
+
+	@Override
+	public <T extends RepositoryItem> List<T> getSiblingResources(User user, String path) throws RepositoryException {
+		if (user == null || StringUtil.isEmpty(path))
 			return null;
 
 		String parentPath = getParentPath(path);
@@ -1631,9 +1585,7 @@ public class JackrabbitRepository implements org.apache.jackrabbit.api.Jackrabbi
 
 			session = parentNode.getSession();
 
-			User user = getUser();
-
-			List<RepositoryItem> siblings = new ArrayList<RepositoryItem>();
+			List<T> siblings = new ArrayList<>();
 			for (NodeIterator nodeIterator = parentNode.getNodes(); nodeIterator.hasNext();) {
 				Node child = nodeIterator.nextNode();
 				String childPath = child.getPath();
@@ -1643,8 +1595,11 @@ public class JackrabbitRepository implements org.apache.jackrabbit.api.Jackrabbi
 					if (childPath == null || path.equals(childPath))
 						continue;
 
-					if (child.hasProperty(JcrConstants.NT_FILE) || child.hasProperty(JcrConstants.NT_FOLDER))
-						siblings.add(new JackrabbitRepositoryItem(childPath, user));
+					if (child.hasProperty(JcrConstants.NT_FILE) || child.hasProperty(JcrConstants.NT_FOLDER)) {
+						@SuppressWarnings("unchecked")
+						T sibling = (T) new JackrabbitRepositoryItem(childPath, user);
+						siblings.add(sibling);
+					}
 				} finally {
 					if (!session.toString().equals(childSession.toString()))
 						logout(childSession);
