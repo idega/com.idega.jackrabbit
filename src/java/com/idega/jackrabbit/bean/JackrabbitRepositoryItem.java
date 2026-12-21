@@ -25,6 +25,7 @@ import com.idega.repository.jcr.JCRItem;
 import com.idega.user.data.bean.User;
 import com.idega.util.CoreConstants;
 import com.idega.util.CoreUtil;
+import com.idega.util.IOUtil;
 import com.idega.util.StringHandler;
 import com.idega.util.StringUtil;
 import com.idega.util.expression.ELUtil;
@@ -37,7 +38,7 @@ public class JackrabbitRepositoryItem extends JCRItem {
 	private User user;
 
 	private Long size;
-	private Boolean collection, exists;
+	private Boolean collection, exists, canRead;
 	private URL url;
 
 	public JackrabbitRepositoryItem(String path, User user) {
@@ -69,14 +70,27 @@ public class JackrabbitRepositoryItem extends JCRItem {
 
 	@Override
 	public long getLength() {
-		if (size == null)
+		if (size == null) {
 			try {
 				size = getRepositoryService().getLength(path, user);
 			} catch (RepositoryException e) {
 				getLogger().log(Level.WARNING, "Error getting size of " + path, e);
 			}
+		}
+		if (size == null) {
+			try {
+				byte[] bytes = IOUtil.getBytesFromInputStream(getRepositoryService().getInputStreamAsRoot(path));
+				if (bytes != null) {
+					size = Integer.valueOf(bytes.length).longValue();
+				}
+			} catch (Exception e) {}
+		}
+		return size == null ? 0 : size;
+	}
 
-		return size;
+	@Override
+	public long length() {
+		return getLength();
 	}
 
 	@Override
@@ -121,6 +135,22 @@ public class JackrabbitRepositoryItem extends JCRItem {
 			}
 		}
 		return exists == null ? Boolean.FALSE : exists;
+	}
+
+	@Override
+	public boolean canRead() {
+		if (canRead == null) {
+			InputStream stream = null;
+			try {
+				stream = getRepositoryService().getFileContents(user, path);
+				canRead = stream != null;
+			} catch (Exception e) {
+				e.printStackTrace();
+			} finally {
+				IOUtil.close(stream);
+			}
+		}
+		return canRead == null ? Boolean.FALSE : canRead;
 	}
 
 	@Override
@@ -183,8 +213,9 @@ public class JackrabbitRepositoryItem extends JCRItem {
 	public long getLastModified() {
 		try {
 			long lastModified = getRepositoryService().getLastModified(path);
-			if (lastModified < 0)
+			if (lastModified < 0) {
 				return getCreationDate();
+			}
 			return lastModified;
 		} catch (RepositoryException e) {}
 		return getCreationDate();
@@ -253,8 +284,9 @@ public class JackrabbitRepositoryItem extends JCRItem {
 	//	TODO: implement
 	@Override
 	public Property getProperty(String property) {
-		if (StringUtil.isEmpty(property))
+		if (StringUtil.isEmpty(property)) {
 			return null;
+		}
 
 		return null;
 //		try {
@@ -309,4 +341,10 @@ public class JackrabbitRepositoryItem extends JCRItem {
 	private RepositoryService getRepositoryService() {
 		return ELUtil.getInstance().getBean(RepositoryService.class);
 	}
+
+	@Override
+	public String toString() {
+		return getPath();
+	}
+
 }

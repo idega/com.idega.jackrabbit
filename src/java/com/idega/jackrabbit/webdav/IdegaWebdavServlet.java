@@ -2,9 +2,6 @@ package com.idega.jackrabbit.webdav;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -29,19 +26,16 @@ import org.apache.jackrabbit.webdav.WebdavResponse;
 import org.apache.jackrabbit.webdav.jcr.JCRWebdavServerServlet;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import com.idega.core.accesscontrol.business.AccessController;
-import com.idega.core.accesscontrol.dao.PermissionDAO;
-import com.idega.core.accesscontrol.data.bean.ICPermission;
+import com.idega.core.accesscontrol.business.LoginBusinessBean;
 import com.idega.core.file.util.MimeTypeUtil;
 import com.idega.idegaweb.IWMainApplication;
 import com.idega.jackrabbit.repository.IdegaSessionProvider;
-import com.idega.jackrabbit.security.JackrabbitSecurityHelper;
+import com.idega.jackrabbit.security.RepositoryAccessManager;
+import com.idega.presentation.IWContext;
 import com.idega.repository.RepositoryConstants;
 import com.idega.repository.RepositoryService;
-import com.idega.user.data.bean.User;
 import com.idega.util.CoreConstants;
 import com.idega.util.FileUtil;
-import com.idega.util.ListUtil;
 import com.idega.util.StringHandler;
 import com.idega.util.StringUtil;
 import com.idega.util.expression.ELUtil;
@@ -60,18 +54,20 @@ public class IdegaWebdavServlet extends JCRWebdavServerServlet implements Filter
 	private RepositoryService repository;
 
 	@Autowired
-	private JackrabbitSecurityHelper securityHelper;
+	private RepositoryAccessManager repositoryAccessManager;
 
-	private JackrabbitSecurityHelper getSecurityHelper() {
-		if (securityHelper == null)
+	private RepositoryAccessManager getRepositoryAccessManager() {
+		if (repositoryAccessManager == null) {
 			ELUtil.getInstance().autowire(this);
-		return securityHelper;
+		}
+		return repositoryAccessManager;
 	}
 
 	@Override
 	public RepositoryService getRepository() {
-		if (repository == null)
+		if (repository == null) {
 			ELUtil.getInstance().autowire(this);
+		}
 		return repository;
 	}
 
@@ -90,13 +86,24 @@ public class IdegaWebdavServlet extends JCRWebdavServerServlet implements Filter
 	private void doServeRequest(String path, HttpServletRequest request, HttpServletResponse response) throws Exception {
 		long start = System.currentTimeMillis();
 		try {
+			String uuid = request.getParameter(LoginBusinessBean.PARAM_LOGIN_BY_UNIQUE_ID);
+			if (!StringUtil.isEmpty(uuid)) {
+				String state = request.getParameter(LoginBusinessBean.LoginStateParameter);
+				if (state != null && state.equals(LoginBusinessBean.LOGIN_EVENT_LOGIN)) {
+					LoginBusinessBean loginBusiness = LoginBusinessBean.getLoginBusinessBean(request);
+					if (!loginBusiness.isLoggedOn(request)) {
+						loginBusiness.logInByUUID(request, uuid);
+					}
+				}
+			}
+
 			int semiColonIndex = path.lastIndexOf(CoreConstants.SEMICOLON);
 			if (semiColonIndex > 0) {
 				path = path.substring(0, semiColonIndex);
 			}
 
 			if (getRepository().getExistence(path)) {
-				writeResponse(request.getSession(false), response, path);
+				writeResponse(request.getSession(false), request, response, path);
 				response.setStatus(DavServletResponse.SC_OK);
 			} else {
 				String message = "Resource '" + StringHandler.replace(path, RepositoryConstants.DEFAULT_WORKSPACE_ROOT_CONTENT, CoreConstants.EMPTY) + "' does not exist";
@@ -112,7 +119,7 @@ public class IdegaWebdavServlet extends JCRWebdavServerServlet implements Filter
 		}
 	}
 
-	private void writeResponse(HttpSession session, HttpServletResponse response, String path) throws IOException, DavException {
+	private void writeResponse(HttpSession session, HttpServletRequest request, HttpServletResponse response, String path) throws Exception {
 		String prefix = RepositoryConstants.DEFAULT_WORKSPACE_ROOT_CONTENT;
 		if (path.startsWith(prefix)) {
 			path = path.replaceFirst(prefix, CoreConstants.EMPTY);
@@ -122,42 +129,9 @@ public class IdegaWebdavServlet extends JCRWebdavServerServlet implements Filter
 			path = path.substring(0, semicolon);
 		}
 
-		String themes = CoreConstants.CONTENT_PATH + "/themes/";
-		boolean allowAll =	path.startsWith(CoreConstants.WEBDAV_SERVLET_URI.concat(CoreConstants.PUBLIC_PATH)) || path.startsWith(CoreConstants.PUBLIC_PATH) ||
-							path.startsWith(CoreConstants.WEBDAV_SERVLET_URI.concat(themes)) || path.startsWith(themes);
-
-		if (!allowAll) {
-			IWMainApplication iwma = IWMainApplication.getDefaultIWMainApplication();
-			AccessController accessController = iwma.getAccessController();
-
-			//	Need to resolve access rights
-			User user = getSecurityHelper().getCurrentUser(session);
-			if (user == null) {
-				throw new DavException(DavServletResponse.SC_FORBIDDEN, "User is not logged in, resource " + path + " is not accessible");
-			}
-
-			if (!getSecurityHelper().isSuperAdmin(user)) {
-				if (iwma.getSettings().getBoolean("jackrabbit_dav_check_permissions", Boolean.FALSE)) {
-					LOGGER.info("Resolve access rights for resource: " + path + " and user " + user);
-					Set<String> userRoles = accessController.getAllRolesForUser(user);
-					if (ListUtil.isEmpty(userRoles)) {
-						LOGGER.warning("User " + user + " does not have any roles!");
-						throw new DavException(DavServletResponse.SC_FORBIDDEN);
-					}
-
-					PermissionDAO permissionDAO = ELUtil.getInstance().getBean(PermissionDAO.class);
-					List<ICPermission> permissions = permissionDAO.findPermissions(path, new ArrayList<String>(userRoles));
-					if (ListUtil.isEmpty(permissions)) {
-						LOGGER.warning("User " + user + " does not have permission to read " + path);
-						throw new DavException(DavServletResponse.SC_FORBIDDEN);
-					}
-				}
-	//			AccessControlList acl = getRepository().getAccessControlList(path);
-	//			List<ICPermission> permissions = acl.getPermissions();
-	//			if (ListUtil.isEmpty(permissions)) {
-	//				LOGGER.warning("No permissions for resource: " + path + " and user " + user);
-	//			}
-			}
+		boolean allowed = getRepositoryAccessManager().hasPermission(new IWContext(request, response, request.getServletContext()), path);
+		if (!allowed) {
+			throw new DavException(DavServletResponse.SC_FORBIDDEN, "Resource " + path + " is not accessible");
 		}
 
 		boolean folder = false;
@@ -239,4 +213,5 @@ public class IdegaWebdavServlet extends JCRWebdavServerServlet implements Filter
 
 		chain.doFilter(request, response);
 	}
+
 }
